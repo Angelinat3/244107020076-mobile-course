@@ -13,6 +13,22 @@ class Note {
   final DateTime updatedAt;
   final bool dirty;
 
+  Note copyWith({
+    int? id,
+    String? title,
+    String? body,
+    DateTime? updatedAt,
+    bool? dirty,
+  }) {
+    return Note(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      body: body ?? this.body,
+      updatedAt: updatedAt ?? this.updatedAt,
+      dirty: dirty ?? this.dirty,
+    );
+  }
+
   Map<String, Object?> toMap() => {
         'id': id,
         'title': title,

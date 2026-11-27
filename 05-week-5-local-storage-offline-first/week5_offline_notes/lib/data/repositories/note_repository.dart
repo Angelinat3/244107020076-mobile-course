@@ -14,6 +14,18 @@ class NoteRepository {
     return rows.map(Note.fromMap).toList();
   }
 
+  Future<Note?> getNoteById(int id) async {
+    final db = await _openDb();
+    final rows = await db.query(
+      'notes',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return Note.fromMap(rows.first);
+  }
+
   Future<Note> addNote({required String title, String body = ''}) async {
     final db = await _openDb();
     final note = Note(
@@ -23,12 +35,21 @@ class NoteRepository {
       dirty: true,
     );
     final id = await db.insert('notes', note.toMap());
-    return Note(
-      id: id,
-      title: note.title,
-      body: note.body,
-      updatedAt: note.updatedAt,
+    return note.copyWith(id: id, dirty: true);
+  }
+
+  Future<void> updateNote(Note note) async {
+    if (note.id == null) return;
+    final db = await _openDb();
+    final updated = note.copyWith(
+      updatedAt: DateTime.now(),
       dirty: true,
+    );
+    await db.update(
+      'notes',
+      updated.toMap(),
+      where: 'id = ?',
+      whereArgs: [note.id],
     );
   }
 
@@ -39,8 +60,8 @@ class NoteRepository {
 
   Future<int> countDirty() async {
     final db = await _openDb();
-    final rows = await db.rawQuery(
-        'SELECT COUNT(*) AS c FROM notes WHERE dirty = 1');
+    final rows =
+        await db.rawQuery('SELECT COUNT(*) AS c FROM notes WHERE dirty = 1');
     return ((rows.first['c'] as num?)?.toInt() ?? 0);
   }
 

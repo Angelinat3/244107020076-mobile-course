@@ -1,21 +1,51 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../data/prefs.dart';
+import '../providers/notes_providers.dart';
 
-final prefsRepositoryProvider = Provider((ref) => PrefsRepository());
-final darkModeProvider =
-    AsyncNotifierProvider<DarkModeNotifier, bool>(DarkModeNotifier.new);
+class SettingsPage extends ConsumerWidget {
+  const SettingsPage({super.key});
 
-class DarkModeNotifier extends AsyncNotifier<bool> {
   @override
-  Future<bool> build() =>
-      ref.watch(prefsRepositoryProvider).getDarkMode();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final darkModeAsync = ref.watch(darkModeProvider);
+    final forceOffline = ref.watch(forceOfflineProvider);
 
-  Future<void> toggle() async {
-    final next = !(state.value ?? false);
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(() async {
-      await ref.read(prefsRepositoryProvider).setDarkMode(next);
-      return next;
-    });
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: ListView(
+        children: [
+          darkModeAsync.when(
+            loading: () => const ListTile(
+              title: Text('Dark Mode'),
+              trailing: CircularProgressIndicator(),
+            ),
+            error: (err, _) => ListTile(
+              title: const Text('Dark Mode'),
+              subtitle: Text('Error: $err'),
+            ),
+            data: (isDark) => SwitchListTile(
+              title: const Text('Dark Mode'),
+              value: isDark,
+              onChanged: (_) =>
+                  ref.read(darkModeProvider.notifier).toggle(),
+            ),
+          ),
+          SwitchListTile(
+            title: const Text('Simulate Offline Mode'),
+            subtitle: const Text('Skip background sync & network refresh'),
+            value: forceOffline,
+            onChanged: (val) =>
+                ref.read(forceOfflineProvider.notifier).setOffline(val),
+          ),
+          FutureBuilder<String?>(
+            future: ref.read(prefsRepositoryProvider).getLastOpened(),
+            builder: (context, snap) => ListTile(
+              title: const Text('Last Opened'),
+              subtitle: Text(snap.data ?? 'Not recorded yet'),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
