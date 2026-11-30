@@ -1,30 +1,65 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:clean_artchitecture/core/failures.dart';
+import 'package:clean_artchitecture/features/notes/domain/entities/note.dart';
+import 'package:clean_artchitecture/features/notes/domain/repositories/note_repository.dart';
+import 'package:clean_artchitecture/features/notes/domain/usecases/get_notes.dart';
 
-import 'package:clean_artchitecture/main.dart';
+class FakeNoteRepository implements NoteRepository {
+  FakeNoteRepository({this.items = const [], this.fail = false});
+
+  final List<Note> items;
+  final bool fail;
+
+  @override
+  Future<({List<Note> notes, Failure? failure})> fetchNotes() async {
+    if (fail) {
+      return (
+        notes: const <Note>[],
+        failure: const LocalFailure('simulated read failure'),
+      );
+    }
+    return (notes: items, failure: null);
+  }
+
+  @override
+  Future<({Note? note, Failure? failure})> addNote({
+    required String title,
+    String body = '',
+  }) async {
+    return (
+      note: Note(
+        id: 1,
+        title: title,
+        body: body,
+        updatedAt: DateTime(2026, 12, 1),
+        dirty: true,
+      ),
+      failure: null,
+    );
+  }
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('GetNotes returns notes from repository on success', () async {
+    final repo = FakeNoteRepository(
+      items: [
+        Note(id: 1, title: 'Architecture', updatedAt: DateTime(2026, 12, 1)),
+      ],
+    );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    final result = await GetNotes(repo).call();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(result.failure, isNull);
+    expect(result.notes.length, 1);
+    expect(result.notes.first.title, 'Architecture');
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  test('GetNotes returns LocalFailure cleanly when repository fails', () async {
+    final repo = FakeNoteRepository(fail: true);
+
+    final result = await GetNotes(repo).call();
+
+    expect(result.failure, isA<LocalFailure>());
+    expect(result.notes, isEmpty);
   });
 }
