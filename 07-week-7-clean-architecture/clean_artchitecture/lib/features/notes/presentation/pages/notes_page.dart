@@ -53,9 +53,8 @@ class NotesPage extends ConsumerWidget {
 
       if (!context.mounted) return;
       if (result.failure != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(result.failure!.message)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(result.failure!.message)));
       }
     }
   }
